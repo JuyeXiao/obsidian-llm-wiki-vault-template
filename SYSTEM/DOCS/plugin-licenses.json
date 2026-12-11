@@ -84,7 +84,7 @@
         {
           "name": "main.js",
           "local_sha256": "e5164215370325321e50252520ff8deeed7456ad4304bb060bb6e866e965df27",
-          "status": "exact",
+          "status": "exact-before-template-patch",
           "upstream_sha256": "e5164215370325321e50252520ff8deeed7456ad4304bb060bb6e866e965df27",
           "url": "https://github.com/blacksmithgu/datacore/releases/download/0.1.29/main.js"
         },
@@ -423,9 +423,15 @@
       "dependency_inventory_complete": false,
       "cleared_for_redistribution": false,
       "artifact_hashes": {
-        "main.js": "e5164215370325321e50252520ff8deeed7456ad4304bb060bb6e866e965df27",
+        "main.js": "344aa5228eab96ba759071f22fe244427d0bcb5ad51282d364201bdf167eeb92",
         "manifest.json": "a2aa3faa417464351ba24b3d715a09f06e2a822219f525e697b4e716da3f4019",
         "styles.css": "ac31f45cb03dd900196e6b688960404f6ea3c72cd1128a77cabbc63b78c2cfb7"
+      },
+      "template_patch": {
+        "commit": "1694973a755760c75d3e6392f035b1bcd91b4a75",
+        "parent": "2c61b8b576d8b4f0ea9275d22c0fddc6a14b8507",
+        "purpose": "Isolate the Datacore cache by vault.",
+        "hash_basis": "SHA-256 of the committed main.js Git blob bytes."
       }
     },
     {

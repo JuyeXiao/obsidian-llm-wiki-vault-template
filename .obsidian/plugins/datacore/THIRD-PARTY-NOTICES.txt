@@ -12,10 +12,15 @@ This is not a complete dependency inventory: minified code, optional modules, tr
 A declared runtime dependency may be unused after bundling. Multiple lock versions are retained conservatively, not asserted to be the exact bundled variant.
 
 Observed packaging differences before this review (original change date unknown):
-- main.js: exact
+- main.js: exact before the template patch
 - manifest.json: json-format-only
 - styles.css: exact
 
+
+Current distribution: Datacore 0.1.29 with vault-specific cache isolation.
+Public template patch: 1694973a755760c75d3e6392f035b1bcd91b4a75
+Upstream main.js SHA-256 before the patch: e5164215370325321e50252520ff8deeed7456ad4304bb060bb6e866e965df27
+Bundled main.js SHA-256 (Git blob bytes): 344aa5228eab96ba759071f22fe244427d0bcb5ad51282d364201bdf167eeb92
 
 ===== @datastructures-js/queue@4.2.3 / LICENSE =====
 Source: https://registry.npmjs.org/@datastructures-js/queue/-/queue-4.2.3.tgz

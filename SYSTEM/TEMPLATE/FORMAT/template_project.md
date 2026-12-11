@@ -41,7 +41,7 @@ return function ProjectDynamics() {
     const tag = H.currentTag(current, "project");
 
     const allProjects = dc.useQuery('@page and path("PARA/PROJECTS")');
-    const allTasks = dc.useQuery('@task and !path("SYSTEM")');
+    const allTasks = H.useTaggedTasks(tag);
 
     const data = dc.useMemo(function () {
         const notes = [], tasks = [];
@@ -55,7 +55,6 @@ return function ProjectDynamics() {
             }
             for (let i = 0; i < allTasks.length; i++) {
                 const t = allTasks[i];
-                if (!H.tagMatches(t.$tags, tag)) continue;
                 const s = (t.$status || " ").toLowerCase();
                 if (s !== "x" && s !== "-") tasks.push(t);
             }

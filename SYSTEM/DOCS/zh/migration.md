@@ -20,6 +20,12 @@ Permanent / Literature / Projects / Areas / Sources 取代旧全库表入口；H
 
 Permanent MOC 读取真实待补观点/开放问题 callout，不从缺少标记推断确认。旧笔记未标记就显示 Unmarked；加标记或确认立场属于内容判断，不自动迁移。
 
+## 合并仪表盘更新
+
+先合并 `SYSTEM/SCRIPTS/datacore_helpers.md`，再合并 `HUB/MOC/` 下的 Literature 和 Sources 两页。在 `SYSTEM/TEMPLATE/FORMAT/` 中，把文献、永久、闪念、文档、工作站五种模板的反链块换成共享组件，把项目、项目笔记、联系人模板的任务查询换为按标签读取。旧笔记可继续使用原有代码块。确有需要时只替换目标笔记中的仪表盘块，保留选择器、批注、关联和正文。
+
+随库的文献、永久笔记和 Portfolio Website 项目是对照示例，保留你对它们的编辑。将 `HUB/Homepage.md` 和 `.obsidian/snippets/homepage.css` 一起合并，保留自己的 Quick Links 和封面。Homepage 插件的桌面、手机入口都指向同一页。保留本地插件配置和 Journals 命令，用副本试点任务标题、状态按钮和文献后退。日、周、月复盘技能均不会自动暂存、提交或推送。
+
 ## 链接与笔记归属
 
 标题冲突时使用库相对完整路径，尤其 raw/文献同名场景。既有选择器用 `useLinks(true)` 保存路径，反向连接 helper 拒绝歧义短名。Wiki 正文可以翻译，但保留 `## Sources`。文献证据指向 raw，永久笔记指向精确文献；raw 进入 Wiki 不必经过文献层。

@@ -59,7 +59,7 @@ PARA 和 ZETA 为什么要分开，见 [SYSTEM/DOCS/zh/structure.md](SYSTEM/DOCS
 1. 克隆[仓库](https://github.com/JuyeXiao/obsidian-llm-wiki-vault-template)，或点 **Code → Download ZIP** 并解压，再作为库打开。安装不依赖 **Use this template** 按钮。
 2. 弹窗问的时候**信任此库**——仪表盘要跑 Datacore 的 JSX。
 3. **检查并启用所需的已打包社区插件**（见[插件](#插件)）：程序与配置均随库交付，仅在副本确实缺少依赖时补装。
-4. 打开 **`HUB/Homepage.md`**，这就是你的起点。
+4. 打开[首页](HUB/Homepage.md)，点 **Literature**，选择 **Productivity**，打开 **Note-Taking Basics (example)**。从正文的 **Source** 打开原文，在同一分栏后退两次即可回到原列表。详见[目录操作](SYSTEM/DOCS/zh/dashboards.md)和[任务按钮](SYSTEM/DOCS/zh/interface.md)。
 5. AI 层可选：在 Codex 或 Claude Code 中打开库，按[需求指南](SYSTEM/DOCS/zh/by-need.md)选择文章 → 文献 → 永久笔记或 raw → Wiki，捕获来源后独立运行 `/tag` 补路由标签，再请求 `/wiki-ingest`；`/clip-digest` 另建文献笔记。Query/lint 默认只读，内容写入不授权 Git 交付。
 
 继续阅读[上手](SYSTEM/DOCS/zh/getting-started.md) · [按需求与原创示例](SYSTEM/DOCS/zh/by-need.md) · [来源治理](SYSTEM/DOCS/zh/source-governance.md) · [旧版迁移](SYSTEM/DOCS/zh/migration.md)。

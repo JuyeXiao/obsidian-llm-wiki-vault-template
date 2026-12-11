@@ -21,7 +21,7 @@ return function ContactOverview() {
     const tag = H.currentTag(current, "contact");
 
     const allMeetings = dc.useQuery('@page and path("PARA/RESOURCES/MEETINGS")');
-    const allTasks = dc.useQuery('@task and !path("SYSTEM")');
+    const allTasks = H.useTaggedTasks(tag);
 
     const data = dc.useMemo(function () {
         const meetings = [], ongoing = [], done = [];
@@ -34,7 +34,6 @@ return function ContactOverview() {
             }
             for (let i = 0; i < allTasks.length; i++) {
                 const t = allTasks[i];
-                if (!H.tagMatches(t.$tags, tag)) continue;
                 if ((t.$status || " ").toLowerCase() === "x") done.push(t);
                 else ongoing.push(t);
             }

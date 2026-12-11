@@ -32,15 +32,7 @@ const sv = v => String(v == null ? "" : v).trim();
 const titleOf = p => p.$name || sv(p.$path).split("/").pop().replace(/\.md$/, "");
 const kwText  = p => { const k = p.value("keywords"); return Array.isArray(k) ? k.join(" ") : sv(k); };
 
-// Source (by folder): derived from path, 100% reliable
-function sourceTypeOf(p) {
-  const s = p.$path;
-  if (s.includes("/Clippings/")) return "Web Clips";
-  if (s.includes("/Books/"))     return "Book Highlights";
-  if (s.includes("/Podcasts/"))  return "Podcasts";
-  if (s.includes("/Videos/"))    return "Videos";
-  return "Other";                                                // EverythingElse
-}
+const sourceTypeOf = p => H.rawSourceLabel(p.$path) || "Other";
 
 // Map this note's topic tags to cluster names via TOPIC_TO_CLUSTER (deduped)
 function clustersOf(p) {
@@ -121,18 +113,7 @@ function SourceMOC() {
                      else if (r.clusters.indexOf(cluster) < 0) return false; }
       return true;
     });
-    out.sort((a,b)=>{
-      let c;
-      if (sortKey==="title") { c = titleOf(a.p).localeCompare(titleOf(b.p)); }
-      else {
-        const da=H.toDay(sortKey==="modified"?a.p.$mtime:a.p.value("created"));
-        const db=H.toDay(sortKey==="modified"?b.p.$mtime:b.p.value("created"));
-        if(!da&&!db)return 0; if(!da)return 1; if(!db)return -1;   // empty dates always last
-        c = da>db?1:(da<db?-1:0);                                  // ascending baseline
-      }
-      return sortDir==="asc" ? c : -c;                            // negate for descending
-    });
-    return out.map(r=>r.p);
+    return H.sortMocRows(out, sortKey, sortDir, titleOf);
   }, [idx, q, src, cluster, sortKey, sortDir]);
 
   // Columns (title/created/modified have clickable sort headers; source/topic are facet columns with grouped views)

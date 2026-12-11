@@ -24,6 +24,18 @@ function toDay(v) {
     return (dt && dt.startOf) ? dt.startOf("day") : null;
 }
 
+// Keep equal keys in query order and missing dates last in either direction.
+function sortMocRows(rows, field, direction, titleOf) {
+    const title = field === "title";
+    const keyed = rows.map(({p}) => ({p, key: title ? titleOf(p) : toDay(field === "modified" ? p.$mtime : p.value("created"))}));
+    keyed.sort((a,b) => {
+        if (!title && (!a.key || !b.key)) return !a.key && !b.key ? 0 : !a.key ? 1 : -1;
+        const cmp = title ? a.key.localeCompare(b.key) : a.key > b.key ? 1 : a.key < b.key ? -1 : 0;
+        return direction === "asc" ? cmp : -cmp;
+    });
+    return keyed.map(row => row.p);
+}
+
 function fmtDate(v, fmt) {
     fmt = fmt || "MM-dd";
     if (v == null) return "-";
@@ -235,51 +247,65 @@ function renderTaskFile(t) {
     >{name}</a>;
 }
 
-function toggleTask(t) {
-    if (!t.$file) return;
-    const file = dc.app.vault.getAbstractFileByPath(t.$file);
-    if (!file) return;
-    const linePos = getLine(t);
-    if (linePos == null) return;
-    const cur = (t.$status || " ").toLowerCase();
-    let idx = STATUS_CYCLE.indexOf(cur);
-    if (idx === -1) idx = 0;
-    const next = STATUS_CYCLE[(idx + 1) % STATUS_CYCLE.length];
-    dc.app.vault.process(file, function (content) {
-        const lines = content.split("\n");
-        if (linePos < 0 || linePos >= lines.length) return content;
-        let line = lines[linePos];
-        line = line.replace(/^(\s*[-*+]\s*)\[.\]/, "$1[" + next + "]");
-        if (next === "x") {
-            if (!/✅\s*\d{4}-\d{2}-\d{2}/.test(line)) {
-                const today = DateTime.now().toFormat("yyyy-MM-dd");
-                line = line.replace(/\s+$/, "") + " ✅ " + today;
-            }
-        } else {
-            line = line.replace(/\s*✅\s*\d{4}-\d{2}-\d{2}/g, "");
-        }
-        lines[linePos] = line;
-        return lines.join("\n");
+function nextTaskContent(content, t) {
+    const pos = getLine(t);
+    const lines = content.split(/(\r\n|\n|\r)/);
+    if (!Number.isInteger(pos) || pos < 0 || pos * 2 >= lines.length || typeof t.$text !== "string") return null;
+    const task = /^(\s*[-*+]\s+)\[([^\]])\]([ \t]*)(.*)$/;
+    const row = task.exec(lines[pos * 2]);
+    const text = t.$text.trim();
+    if (!row || row[2] !== t.$status || row[4].trim() !== text) return null;
+    // Equal task bodies cannot identify which row moved.
+    for (let i = 0; i < lines.length; i += 2) {
+        if (i === pos * 2) continue;
+        const other = task.exec(lines[i]);
+        if (other && other[4].trim() === text) return null;
+    }
+    const idx = STATUS_CYCLE.indexOf(row[2].toLowerCase());
+    const next = STATUS_CYCLE[(Math.max(0, idx) + 1) % STATUS_CYCLE.length];
+    let body = row[4];
+    if (next === "x") {
+        if (!/✅\s*\d{4}-\d{2}-\d{2}/.test(body))
+            body = body.replace(/[ \t]*$/, " ✅ " + DateTime.now().toFormat("yyyy-MM-dd") + "$&");
+    } else {
+        body = body.replace(/[ \t]*✅\s*\d{4}-\d{2}-\d{2}/g, "");
+    }
+    lines[pos * 2] = row[1] + "[" + next + "]" + row[3] + body;
+    return lines.join("");
+}
+
+async function toggleTask(t) {
+    const file = t.$file && dc.app.vault.getAbstractFileByPath(t.$file);
+    let changed = false;
+    if (file) await dc.app.vault.process(file, function (content) {
+        // Also reject duplicates in the rendered index after a deletion on disk.
+        if (dc.core.datastore.load(t.$id) !== t || typeof t.$text !== "string") return content;
+        const peers = dc.query("@task and childof(id(" + JSON.stringify(t.$file) + "))");
+        if (peers.some(p => p.$id !== t.$id && p.$text?.trim() === t.$text.trim())) return content;
+        const next = nextTaskContent(content, t);
+        changed = next !== null;
+        return changed ? next : content;
     });
+    if (!changed) new Notice("Task changed or is ambiguous. Refresh the dashboard and check the original note.");
 }
 
 function renderTaskStatus(status, t) {
     const s = (status || " ").toLowerCase();
     const isDone = s === "x";
     const display = s === " " ? "" : s;
-    return <span
+    return <button type="button" title="Change status in the original note" aria-label="Change task status in the original note"
         className={"task-checkbox" + (isDone ? " is-done" : "")}
         data-task={s}
         onClick={function () { toggleTask(t); }}
         style={{
-            display: "inline-block", width: "16px", height: "16px",
+            display: "inline-block", padding: 0, width: "16px", height: "16px",
             border: "1.5px solid var(--text-muted)", borderRadius: "3px",
             textAlign: "center", lineHeight: "14px", fontSize: "11px", fontWeight: 700,
             cursor: "pointer", userSelect: "none", verticalAlign: "middle",
             background: isDone ? "var(--interactive-accent)" : "transparent",
             color: isDone ? "var(--text-on-accent)" : "var(--text-normal)"
         }}
-    >{display}</span>;
+    >{display}</button>;
 }
 
 // ============================================================
@@ -539,12 +565,39 @@ function tagMatches(tags, tag) {
     return false;
 }
 
+function useTaggedTasks(tag) {
+    const query = dc.useMemo(() => tag ? { type: "and", elements: [
+        { type: "typed", value: "task" }, { type: "tagged", value: tag }
+    ] } : { type: "id", value: "" }, [tag]);
+    const tasks = dc.useQuery(query);
+    return dc.useMemo(() => tasks.filter(t => !t.$file.startsWith("SYSTEM/") && tagMatches(t.$tags, tag)), [tasks, tag]);
+}
+
 function linkPath(c) {
     if (c == null) return null;
     const value = typeof c === "string" ? c : (c.path || c.$path);
     if (typeof value !== "string") return null;
     return value.trim().replace(/^\[\[/, "").replace(/\]\]$/, "")
         .split("|")[0].split("#")[0].replace(/\\/g, "/").replace(/\.md$/i, "");
+}
+
+// Literature references may use a full raw path or a known folder shorthand.
+function rawSourceLabel(ref) {
+    const path = linkPath(Array.isArray(ref) ? ref[0] : ref);
+    if (!path) return null;
+    const parts = path.split("/");
+    if (parts.some(p => !p || p === "." || p === "..")) return null;
+    const full = parts[0] === "INBOX" && parts[1] === "raw";
+    if (full) parts.splice(0, 2);
+    if (parts.length < 2) return null;
+    switch (parts[0]) {
+        case "Clippings": return "Web Clips";
+        case "Books": return "Book Highlights";
+        case "Podcasts": return "Podcasts";
+        case "Videos": return "Videos";
+        case "EverythingElse": return "Other";
+        default: return full ? "Other" : null;
+    }
 }
 
 function baseName(p) {
@@ -614,6 +667,28 @@ function connectionsInclude(page, current, index) {
         }
     }
     return false;
+}
+
+// dc.require may evaluate this module separately for each view. Keep the
+// reverse index on the owning Datacore store so other vaults stay independent.
+function backlinkRows(dc, current) {
+    const store = dc.core.datastore, key = Symbol.for("public-vault.connections.v1");
+    if (!store[key] || store[key].revision !== store.revision) {
+        const pages = dc.query("@page"), index = buildConnectionIndex(pages), targets = new Map();
+        for (const page of pages) {
+            const links = page.value("connections");
+            const seen = new Set();
+            for (const link of Array.isArray(links) ? links : [links]) {
+                const target = resolveConnectionTarget(link, page.$path, index);
+                if (!target || seen.has(target) || target === connectionPath(page.$path)) continue;
+                seen.add(target);
+                if (!targets.has(target)) targets.set(target, []);
+                targets.get(target).push(page);
+            }
+        }
+        store[key] = { revision: store.revision, targets };
+    }
+    return store[key].targets.get(connectionPath(current?.$path)) || [];
 }
 
 // Current PARA/ZETA page -> the #wiki/<cluster> tags it maps to (deduped).
@@ -795,19 +870,23 @@ const AREA_LEAF_TYPES = ["area_note", "area_note_sub"];
 function isAreaContainer(t) { return AREA_CONTAINER_TYPES.indexOf(t) >= 0; }
 function isAreaLeaf(t) { return AREA_LEAF_TYPES.indexOf(t) >= 0; }
 
+function ConnectionBacklinks({ emptyText = "No backlinks yet" } = {}) {
+    const current = dc.useCurrentFile();
+    dc.useIndexUpdates();
+    return tabTable(backlinkRows(dc, current), connectionCols, emptyText, 10);
+}
+
 function AreaDashboard() {
     const current = dc.useCurrentFile();
-    const allConnectionPages = dc.useQuery('@page');
-    const connectionIndex = dc.useMemo(() => buildConnectionIndex(allConnectionPages), [allConnectionPages]);
+    dc.useIndexUpdates();
+    const linked = backlinkRows(dc, current);
     const selfFolder = parentFolder(current.$path);   // this area's own folder
     const tag = currentTag(current, "area");
 
     const allAreaPages = dc.useQuery('@page and path("PARA/AREAS")');
-    const allProjects  = dc.useQuery('@page and path("PARA/PROJECTS")');
-    const allDocs      = dc.useQuery('@page and (path("PARA/RESOURCES/DOCUMENTATIONS") or path("PARA/WORKSTATION"))');
     const allMeetings  = dc.useQuery('@page and path("PARA/RESOURCES/MEETINGS")');
     const allWikiPages = dc.useQuery('@page and path("INBOX/wiki")');
-    const allTasks     = dc.useQuery('@task and !path("SYSTEM")');
+    const allTasks     = useTaggedTasks(tag);
 
     const data = dc.useMemo(function () {
         const notes = [], subAreas = [], projects = [], other = [], meetings = [], ongoing = [], done = [];
@@ -822,17 +901,11 @@ function AreaDashboard() {
                 subAreas.push(p);                               // direct sub-areas (index pages)
             }
         }
-        for (let i = 0; i < allProjects.length; i++) {
-            const p = allProjects[i];
-            const type = p.value("type") || "";
-            if (type !== "project_family" && type !== "project_note") continue;
-            if (connectionsInclude(p, current, connectionIndex)) projects.push(p);
-        }
-        for (let i = 0; i < allDocs.length; i++) {
-            const p = allDocs[i];
-            const type = p.value("type") || "";
-            if (type !== "documentation_note" && type !== "workstation_note") continue;
-            if (connectionsInclude(p, current, connectionIndex)) other.push(p);
+        for (const p of linked) {
+            const type = p.value("type");
+            if (p.$path.startsWith("PARA/PROJECTS/") && (type === "project_family" || type === "project_note")) projects.push(p);
+            if ((p.$path.startsWith("PARA/RESOURCES/DOCUMENTATIONS/") || p.$path.startsWith("PARA/WORKSTATION/"))
+                && (type === "documentation_note" || type === "workstation_note")) other.push(p);
         }
         for (let i = 0; i < allMeetings.length; i++) {
             const m = allMeetings[i];
@@ -842,7 +915,6 @@ function AreaDashboard() {
         }
         for (let i = 0; i < allTasks.length; i++) {
             const t = allTasks[i];
-            if (!tagMatches(t.$tags, tag)) continue;
             if ((t.$status || " ").toLowerCase() === "x") done.push(t);
             else ongoing.push(t);
         }
@@ -860,7 +932,7 @@ function AreaDashboard() {
         });
         const wiki = relatedWikiRows(current, allWikiPages);
         return { notes, subAreas, projects, other, meetings, ongoing, done, wiki };
-    }, [allAreaPages, allProjects, allDocs, allMeetings, allTasks, allWikiPages, selfFolder, tag, current, connectionIndex]);
+    }, [allAreaPages, linked, allMeetings, allTasks, allWikiPages, selfFolder, tag, current]);
 
     const tabs = [
         { id: "notes",    label: "Notes",        count: data.notes.length,
@@ -1010,6 +1082,7 @@ function TodayCreatedFiles() {
 // ============================================================
 
 return {
+    sortMocRows,
     // luxon shortcut
     DateTime,
     // pure-function helpers
@@ -1017,7 +1090,7 @@ return {
     parseDueDate, parseDoneDate, parsePriority, cleanText,
     dateFromTaskFile, hasTaskTag, hasHabitTag,
     // link / tag helpers
-    currentTag, tagMatches, buildConnectionIndex, resolveConnectionTarget, connectionsInclude, wikiClusterTagsForPage, relatedWikiRows,
+    currentTag, tagMatches, useTaggedTasks, rawSourceLabel, buildConnectionIndex, resolveConnectionTarget, connectionsInclude, wikiClusterTagsForPage, relatedWikiRows,
     parentFolder, isAreaContainer, isAreaLeaf,
     // constants
     PRIORITY_COLOR, STATUS_COLOR, STATUS_CYCLE, TOPIC_TO_CLUSTER, WIKI_CLUSTERS, CLUSTER_HUB,
@@ -1027,7 +1100,7 @@ return {
     // task
     getLine, openTaskAtLine, renderTaskFile, toggleTask, renderTaskStatus,
     // UI
-    TabButton, TabbedView, emptyState, tabTable, SortableTable, AreaDashboard, RelatedWiki, WikiAtlas, TodayCreatedFiles,
+    TabButton, TabbedView, emptyState, tabTable, SortableTable, ConnectionBacklinks, AreaDashboard, RelatedWiki, WikiAtlas, TodayCreatedFiles,
     // columns
     meetingCols, projectCols, completedProjectCols, areaCols,
     checkCol, baseTaskCols, overdueTaskCols, doneTaskCols,

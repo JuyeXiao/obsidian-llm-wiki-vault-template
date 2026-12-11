@@ -2,6 +2,12 @@
 
 两个从原库保留下来、值得了解的界面功能。
 
+## 首页操作
+
+桌面和手机都打开 [HUB/Homepage.md](../../../HUB/Homepage.md)。宽分栏并排显示任务和最近编辑，窄分栏按顺序堆叠。**Today**、**This Week**、**This Month** 使用已有 Journals 命令。常用入口直接写在 **Quick Links** 的 Markdown 列表里。换封面时改首页的 `banner` 链接，随库图片是 `SYSTEM/BANNER/banner-home.png`。分栏布局在 `.obsidian/snippets/homepage.css`。
+
+在 **Tasks** 选 **Due Today**、**Overdue** 或 **No Date**。点任务标题会打开原笔记并定位到该行。旁边的状态按钮会改写该行，依次切换未开始、进行中、完成、取消，再回到未开始。进入完成时补上缺少的完成日期，离开完成时移除日期。如果原行已移动、文字或状态已改，或有无法区分的同文任务，面板会提示刷新。仍有同文歧义时，直接在原笔记操作。**Mail Box** 管理整篇笔记的 frontmatter 状态。
+
 ## Note Toolbar（笔记工具栏）
 
 每篇笔记顶部都有一条小工具栏，具体显示哪条，取决于笔记在哪个文件夹——[Note Toolbar](https://github.com/chrisgurney/obsidian-note-toolbar) 插件把文件夹映射到不同工具栏。

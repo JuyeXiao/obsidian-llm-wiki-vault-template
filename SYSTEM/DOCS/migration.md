@@ -20,6 +20,12 @@ Permanent / Literature / Projects / Areas / Sources replace the old all-notes en
 
 Permanent MOC reads real pending/open-question callouts and does not infer confirmation from their absence. Existing unmarked notes remain Unmarked; adding a marker or confirming a position is a content decision, not an automatic migration.
 
+## Merge the dashboard changes
+
+Merge `SYSTEM/SCRIPTS/datacore_helpers.md` first. Then merge the Literature and Sources MOCs under `HUB/MOC/`. In `SYSTEM/TEMPLATE/FORMAT/`, adopt the shared backlink block in the literature, permanent, fleeting, documentation and workstation templates. Bring the scoped task query into the project, project-note and contact templates. Older notes can keep their existing blocks. For a customized note, replace just the dashboard block you want and keep the selectors, annotations, connections and prose.
+
+The bundled literature, permanent and Portfolio Website examples illustrate these changes. Keep any edits you made to those samples. Merge `HUB/Homepage.md` with `.obsidian/snippets/homepage.css`, retaining your Quick Links and cover. Both Homepage plugin entries point to the same page. Preserve your own plugin settings and Journals commands. Test the title, checkbox and literature Back route on a copy. Daily, weekly and monthly review skills never automatically stage, commit or push.
+
 ## Links and note ownership
 
 Use vault-relative links whenever a title collides, especially raw/literature pairs. Existing selectors store `useLinks(true)` paths; backlink helpers reject ambiguous bare names. Keep `## Sources` in Wiki pages even if prose is translated. Literature evidence points to raw; permanent evidence points to exact literature; raw need not pass through literature before Wiki ingestion.

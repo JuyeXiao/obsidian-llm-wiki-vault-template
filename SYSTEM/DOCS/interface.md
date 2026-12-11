@@ -2,6 +2,12 @@
 
 Two interface features carried over from the original vault that are worth knowing about.
 
+## Homepage controls
+
+Desktop and mobile both open [HUB/Homepage.md](../../HUB/Homepage.md). The task and recent-edit cards sit side by side when the pane is wide and stack when it narrows. **Today**, **This Week** and **This Month** open the configured Journals commands. Edit the Markdown list under **Quick Links** to keep your own shortcuts. To change the cover, edit the homepage’s `banner` link (the supplied image is `SYSTEM/BANNER/banner-home.png`). Pane layout lives in `.obsidian/snippets/homepage.css`.
+
+In **Tasks**, select **Due Today**, **Overdue** or **No Date**. A task title opens the original note at that line. The small status button changes that line through open, in progress, done and cancelled, then back to open. Entering done adds a completion date when missing. Leaving done removes it. If the line has moved, changed or has an indistinguishable duplicate, refresh the dashboard and check the source note. For an ambiguous duplicate, edit it in the note itself. **Mail Box** manages whole-note status in frontmatter.
+
 ## Note Toolbar
 
 Every note shows a small toolbar at the top, and which one you get depends on where the note lives — the [Note Toolbar](https://github.com/chrisgurney/obsidian-note-toolbar) plugin maps folders to toolbars.

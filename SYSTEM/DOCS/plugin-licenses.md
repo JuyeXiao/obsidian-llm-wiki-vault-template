@@ -4,6 +4,8 @@ Review date: 2026-10-20. [中文](zh/plugin-licenses.md) · [Versioned evidence]
 
 **The current scope is 12 retained plugins; bundle publication is still pending review.** The older 42 plugins and their bundled assets/notices have been removed from the current working tree. All 12 project licenses and per-plugin component notices are retained. Trimming did not change retained program bytes, upgrade plugins or rewrite earlier commits/releases.
 
+The bundled Datacore 0.1.29 includes a [vault cache isolation patch](https://github.com/JuyeXiao/obsidian-llm-wiki-vault-template/commit/1694973a755760c75d3e6392f035b1bcd91b4a75). Its October upstream comparison predates this patch. In the JSON, Datacore’s `asset_verification` records that comparison and `artifact_hashes.main.js` identifies the shipped program. For a checkout-independent check, compute SHA-256 over the raw Git blob at `HEAD:.obsidian/plugins/datacore/main.js`.
+
 ## Notices retained
 
 - Six MIT projects retain copyright, permission and warranty notices; one MIT-0 project's original text is retained for provenance.

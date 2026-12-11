@@ -20,7 +20,7 @@ const AREAS = [
   { label: "📚 Resources", path: "PARA/RESOURCES" },
   { label: "🗃 Archives", path: "PARA/ARCHIVES" },
   { label: "🛠 Workstation", path: "PARA/WORKSTATION" },
-  { label: "🧠 Permanent", path: "ZETA/PERMANENT" },
+  { label: "🧠 Permanent", path: "ZETA/PERMANENT", note: "HUB/MOC/Permanent MOC.md" },
   { label: "📖 Literature", path: "ZETA/LITERATURE", note: "HUB/MOC/Literature MOC.md" },
   { label: "💭 Fleeting", path: "ZETA/FLEETING" },
   { label: "🔖 Reference", path: "ZETA/REFERENCE" },
@@ -163,7 +163,7 @@ return function Hero() {
 >> - [[HUB/MOC/Projects MOC|📁 Projects]]
 >> - [[HUB/MOC/Areas MOC|🗂 Areas]]
 >> - [[HUB/MOC/Sources MOC|🗃 Sources]]
->> - [[Mail Box|📬 Mail Box]]
+>> - [[HUB/Mail Box|📬 Mail Box]] · page tasks
 >> - [[Tag Navigator|🏷 Tag Navigator]]
 >
 >> [!abstract]+ 📚 Quick Links
@@ -181,6 +181,30 @@ function Card({ title, children }) {
     <div style={{ fontWeight: 700, color: "var(--interactive-accent)", marginBottom: "10px", fontSize: "1.02em" }}>{title}</div>
     {children}
   </div>;
+}
+
+function TaskList({ rows, empty, overdue }) {
+  const [page, setPage] = dc.useState(0);
+  const last = Math.max(0, Math.ceil(rows.length / 6) - 1), current = Math.min(page, last);
+  if (!rows.length) return H.emptyState(empty);
+  return <div>{rows.slice(current * 6, current * 6 + 6).map(t => {
+    const priority = H.parsePriority(t.$text);
+    return <div className="home-task-row" key={t.$id}>
+      {H.renderTaskStatus(t.$status, t)}
+      <div><a className="internal-link home-task-title" href={t.$file} onClick={e => {
+        e.preventDefault(); H.openTaskAtLine(t);
+      }}>{H.cleanText(t.$text)}</a>
+        <div className="home-task-meta">{H.renderTaskFile(t)}
+          {priority && H.renderTaskPriority(priority)}
+          {overdue && <span>Due {H.fmtDate(H.parseDueDate(t.$text), "yyyy-MM-dd")}</span>}
+        </div></div>
+    </div>;
+  })}
+  {last > 0 && <nav aria-label="Task pages" className="home-task-meta">
+    <button disabled={current === 0} onClick={() => setPage(current-1)}>Previous</button>
+    <span>{current+1} / {last+1}</span>
+    <button disabled={current === last} onClick={() => setPage(current+1)}>Next</button>
+  </nav>}</div>;
 }
 
 function relTime(dt) {
@@ -233,16 +257,17 @@ return function Activity() {
       onClick={(e) => { e.preventDefault(); dc.app.workspace.openLinkText(p.$path, "", false); }}>{p.$name}</a>;
   }
 
-  return <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px", marginBottom: "16px" }}>
+  return <div className="home-activity-grid">
     <Card title="✅ Tasks">
       <div style={{ display: "flex", gap: "6px", marginBottom: "10px", flexWrap: "wrap" }}>
         <H.TabButton active={tab === "due_today"} onClick={() => setTab("due_today")} label="Due Today" count={part.dueToday.length} />
         <H.TabButton active={tab === "overdue"} onClick={() => setTab("overdue")} label="Overdue" count={part.overdue.length} />
         <H.TabButton active={tab === "no_due"} onClick={() => setTab("no_due")} label="No Date" count={part.noDue.length} />
       </div>
-      {tab === "due_today" && H.tabTable(part.dueToday, H.baseTaskCols, "No tasks due today 🎉", 6)}
-      {tab === "overdue" && H.tabTable(part.overdue, H.overdueTaskCols, "No overdue tasks 👍", 6)}
-      {tab === "no_due" && H.tabTable(part.noDue, H.baseTaskCols, "No undated tasks", 6)}
+      <p className="home-task-help">Open a title to jump to its line. The status button edits that task in the original note.</p>
+      <TaskList key={tab} rows={part[tab === "due_today" ? "dueToday" : tab === "no_due" ? "noDue" : "overdue"]}
+        empty={tab === "due_today" ? "No tasks due today 🎉" : tab === "no_due" ? "No undated tasks" : "No overdue tasks 👍"}
+        overdue={tab === "overdue"} />
     </Card>
 
     <Card title="🕐 Recently Edited">

@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const root = path.resolve(__dirname, '../../..');
 const markdown = fs.readFileSync(path.join(root, 'SYSTEM/SCRIPTS/datacore_helpers.md'), 'utf8');
 const source = markdown.slice(markdown.indexOf('function linkPath(c)'), markdown.indexOf('// Current PARA/ZETA page'));
-const H = vm.runInNewContext(source + '\n({buildConnectionIndex, resolveConnectionTarget, connectionsInclude})', {}, { timeout: 1000 });
+const H = vm.runInNewContext(source + '\n({buildConnectionIndex, resolveConnectionTarget, connectionsInclude, backlinkRows})', {}, { timeout: 1000 });
 const raw = 'INBOX/raw/Clippings/Example.md';
 const lit = 'ZETA/LITERATURE/Example.md';
 const all = [raw, lit, 'ZETA/PERMANENT/Unique.md', 'PARA/AREAS/Neighbor.md', 'Other/Clippings/Example.md'].map($path => ({ $path }));
@@ -49,20 +49,28 @@ test('root basename collisions and display aliases do not defeat ambiguity check
     assert.equal(H.resolveConnectionTarget('../Example', 'PARA/Source.md', ix), 'Example');
     assert.equal(H.resolveConnectionTarget('Unique', 'PARA/Source.md', ix), 'ZETA/PERMANENT/Unique');
 });
-test('AreaDashboard and all backlink templates build one complete-page index', () => {
-    const area = markdown.slice(markdown.indexOf('function AreaDashboard()'), markdown.indexOf('function RelatedWiki()'));
-    assert.match(area, /allConnectionPages = dc\.useQuery\('@page'\)/);
-    assert.equal((area.match(/buildConnectionIndex\(allConnectionPages\)/g) || []).length, 1);
-    assert.equal((area.match(/connectionsInclude\(p, current, connectionIndex\)/g) || []).length, 2);
+test('the rendered backlink rows reuse one complete index per store revision', () => {
+    const make = (p,links) => ({$path:p,value:()=>links});
+    const target = make(lit), same = make(raw), a = make('A.md', ['Example','[[ZETA/LITERATURE/Example|L]]']),
+        b = make('B.md', ['./ZETA/LITERATURE/Example#section','ZETA/LITERATURE/Example']);
+    let pages = [a,target,b,same], scans = 0;
+    const dc = {core:{datastore:{revision:1}},query:q=>{ assert.equal(q,'@page'); scans++; return pages; }};
+    const paths = (runtime,p) => Array.from(H.backlinkRows(runtime,p),r=>r.$path);
+    assert.deepEqual(paths(dc,target),['A.md','B.md']); assert.deepEqual(paths(dc,same),[]); assert.equal(scans,1);
+    const independent={...dc,core:{datastore:{revision:1}}};
+    pages=[target,make('C.md','Example')]; assert.deepEqual(paths(independent,target),['C.md']);
+    pages.push(same); independent.core.datastore.revision++; assert.deepEqual(paths(independent,target),[]);
+    assert.deepEqual(paths(dc,target),['A.md','B.md']);
+    pages=[make('Renamed.md'),make('A.md','Renamed')]; dc.core.datastore.revision++;
+    assert.deepEqual(paths(dc,target),[]); assert.deepEqual(paths(dc,pages[0]),['A.md']); assert.equal(scans,4);
+});
+test('standard backlink views use shared rows and retain their relation selectors', () => {
     const folder = path.join(root, 'SYSTEM/TEMPLATE/FORMAT');
     for (const file of fs.readdirSync(folder).filter(f => f.endsWith('.md'))) {
         const content = fs.readFileSync(path.join(folder, file), 'utf8');
         assert.doesNotMatch(content, /optionQuery\(#(?:permanent_note|literature_note|fleeting_note|area|project|contact)/, file);
-        if (content.includes('H.connectionsInclude(')) {
-            assert.match(content, /H\.buildConnectionIndex\(all\)/, file);
-            assert.match(content, /H\.connectionsInclude\(p, current, connectionIndex\)/, file);
-            assert.match(content, /\[all, current, connectionIndex\]/, file);
-        }
+        if (/template_(documentation|fleeting|literature|permanent|workstation)_note/.test(file))
+            assert.match(content, /<H\.ConnectionBacklinks emptyText=/, file);
         for (const selector of content.matchAll(/INPUT\[inlineListSuggester\([^\n]+:(?:connections|attendees)\]/g)) {
             assert.match(selector[0], /useLinks\(true\)/, file);
         }

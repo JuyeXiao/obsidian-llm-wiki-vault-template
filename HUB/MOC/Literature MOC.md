@@ -40,13 +40,7 @@ function clustersOf(p) {
   return out;
 }
 
-// reference like "[[Clippings/Title]]" → take the first segment as the source platform; no reference returns null
-function platformOf(p) {
-  const r = p.value("reference");
-  const s = Array.isArray(r) ? (r[0] || "") : (r || "");
-  const seg = sv(s).replace(/^\[\[/, "").replace(/\]\]$/, "").split("/");
-  return seg.length > 1 ? seg[0] : null;
-}
+const platformOf = p => H.rawSourceLabel(p.value("reference"));
 
 function renderClusters(cs) {
   return <div style={{display:"flex",gap:"4px",flexWrap:"wrap",justifyContent:"center",alignItems:"center"}}>
@@ -63,18 +57,29 @@ function FacetChip(props){
     color: props.active ? "#fff" : "var(--text-muted)"}}>{props.label}{props.count!=null?(" "+props.count):""}</button>;
 }
 
-function LiteratureDashboard() {
-  const pages = dc.useQuery(`@page and path("${QPATH}")`);
-  const [q, setQ] = dc.useState("");
-  const [cluster, setCluster] = dc.useState(null);
-  const [platform, setPlatform] = dc.useState(null);
-  const [sortKey, setSortKey] = dc.useState("modified");  // "created" | "modified" | "title" (default: modified, new→old)
-  const [sortDir, setSortDir] = dc.useState("desc");      // "asc" | "desc"
+const defaults = () => ({q:"", cluster:null, platform:null, sortKey:"modified", sortDir:"desc", view:"list", pages:{}});
+const readingKey = Symbol.for("public-vault.literature-reading.v1");
 
-  // Header-click sort: same column toggles asc/desc; switching to a new column gives a sensible default (date desc new→old, title asc A→Z)
+function readingPositions(vault) {
+  return vault[readingKey] || (vault[readingKey] = new WeakMap());
+}
+
+function LiteratureReader({ leaf }) {
+  const pages = dc.useQuery(`@page and path("${QPATH}")`);
+  const saved = readingPositions(dc.app.vault);
+  const [state, setState] = dc.useState(() => saved.get(leaf) || defaults());
+  const latest = dc.useRef(state);
+  const {q, cluster, platform, sortKey, sortDir, view} = state;
+  function update(patch) {
+    const next = {...latest.current, ...patch};
+    latest.current = next;
+    saved.set(leaf, next);
+    setState(next);
+  }
+  function filter(patch) { update({...patch, pages:{}}); }
   function onSort(k) {
-    if (sortKey === k) setSortDir(sortDir === "asc" ? "desc" : "asc");
-    else { setSortKey(k); setSortDir(k === "title" ? "asc" : "desc"); }
+    const previous = latest.current;
+    filter({sortKey:k, sortDir:k === previous.sortKey ? (previous.sortDir === "asc" ? "desc" : "asc") : (k === "title" ? "asc" : "desc")});
   }
   function SortHeader(props) {
     const active = sortKey === props.k;
@@ -109,18 +114,7 @@ function LiteratureDashboard() {
       if (platform && r.platform !== platform) return false;
       return true;
     });
-    out.sort((a,b)=>{
-      let c;
-      if (sortKey==="title") { c = titleOf(a.p).localeCompare(titleOf(b.p)); }
-      else {
-        const da=H.toDay(sortKey==="modified"?a.p.$mtime:a.p.value("created"));
-        const db=H.toDay(sortKey==="modified"?b.p.$mtime:b.p.value("created"));
-        if(!da&&!db)return 0; if(!da)return 1; if(!db)return -1;   // empty dates always last
-        c = da>db?1:(da<db?-1:0);                                  // ascending baseline
-      }
-      return sortDir==="asc" ? c : -c;                            // negate for descending
-    });
-    return out.map(r=>r.p);
+    return H.sortMocRows(out, sortKey, sortDir, titleOf);
   }, [idx, q, cluster, platform, sortKey, sortDir]);
 
   // Columns: the Source column only appears with ≥2 platforms
@@ -134,40 +128,76 @@ function LiteratureDashboard() {
     return c;
   }, [platforms.length, sortKey, sortDir]);
 
-  const listView = () => H.tabTable(filtered, cols, "No matching literature notes", PAGE_SIZE);
-  const monthView = () => {
-    if (!filtered.length) return H.emptyState("No matching literature notes");
-    const g = {}; filtered.forEach(p=>{ const m=H.fmtDate(p.value("created"),"yyyy-MM"); (g[m]=g[m]||[]).push(p); });
-    return <div>{Object.keys(g).sort((a,b)=>a<b?1:(a>b?-1:0)).map(m=>
-      <div key={m} style={{marginBottom:"14px"}}>
-        <div style={{fontWeight:700,color:"var(--text-accent)",margin:"6px 0"}}>{m} · {g[m].length}</div>
-        {H.tabTable(g[m], cols, "", PAGE_SIZE)}</div>)}</div>;
-  };
+  const months = dc.useMemo(() => {
+    if (view !== "month") return null;
+    const groups = new Map();
+    for (const p of filtered) {
+      const month = H.fmtDate(p.value("created"), "yyyy-MM");
+      if (!groups.has(month)) groups.set(month, []);
+      groups.get(month).push(p);
+    }
+    return groups;
+  }, [filtered, view]);
+  function lastPage(count) { return Math.max(0, Math.ceil(count/PAGE_SIZE)-1); }
+  dc.useEffect(() => {
+    const current = latest.current.pages, clamped = {...current};
+    for (const id of Object.keys(current)) {
+      if (id !== "list" && !months) continue;
+      const count = id === "list" ? filtered.length : (months.get(id)?.length || 0);
+      clamped[id] = Math.min(current[id], lastPage(count));
+    }
+    if (Object.keys(current).some(id => current[id] !== clamped[id])) update({pages:clamped});
+  }, [filtered, months]);
+  function pageTable(rows, id) {
+    const last = lastPage(rows.length), page = Math.min(state.pages[id] || 0, last);
+    const go = n => update({pages:{...latest.current.pages, [id]:n}});
+    return <div>
+      <dc.Table columns={cols} rows={rows.slice(page*PAGE_SIZE, (page+1)*PAGE_SIZE)} paging={false} />
+      {last > 0 && <nav aria-label={"Pages: "+id} style={{display:"flex",alignItems:"center",gap:"8px",marginBlock:"8px"}}>
+        <button disabled={!page} onClick={()=>go(page-1)}>Previous</button>
+        <span>Page {page+1} of {last+1}</span>
+        <button disabled={page===last} onClick={()=>go(page+1)}>Next</button>
+      </nav>}
+    </div>;
+  }
 
   return <div style={{fontFamily:"var(--font-interface)"}}>
     <div style={{fontSize:"1.3em",fontWeight:700,color:"var(--text-accent)",marginBottom:"8px"}}>📖 Literature Notes · {idx.length} total</div>
-    <input type="text" value={q} onChange={e=>setQ(e.target.value)} placeholder="🔍 Search title / summary / keywords…"
+    <input type="text" value={q} aria-label="Search literature" onInput={e=>filter({q:e.target.value})} placeholder="🔍 Search title / summary / keywords…"
       style={{width:"100%",boxSizing:"border-box",padding:"7px 12px",borderRadius:"8px",
       border:"1px solid var(--background-modifier-border)",background:"var(--background-primary)",
       color:"var(--text-normal)",fontSize:"0.95em",marginBottom:"8px"}} />
     <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"6px"}}>
-      <FacetChip label="All" active={!cluster} onClick={()=>setCluster(null)} />
+      <FacetChip label="All" active={!cluster} onClick={()=>filter({cluster:null})} />
       {H.WIKI_CLUSTERS.filter(c=>facets.cC[c]>0).map(c=>
         <FacetChip key={c} label={c} count={facets.cC[c]} color={CLUSTER_COLOR[c]}
-          active={cluster===c} onClick={()=>setCluster(cluster===c?null:c)} />)}
+          active={cluster===c} onClick={()=>filter({cluster:cluster===c?null:c})} />)}
       {facets.un>0 && <FacetChip label="Uncategorized" count={facets.un} color={CLUSTER_COLOR["Uncategorized"]}
-        active={cluster==="Uncategorized"} onClick={()=>setCluster(cluster==="Uncategorized"?null:"Uncategorized")} />}
+        active={cluster==="Uncategorized"} onClick={()=>filter({cluster:cluster==="Uncategorized"?null:"Uncategorized"})} />}
     </div>
-    {platforms.length >= 2 && <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"6px"}}>
-      <FacetChip label="All Sources" active={!platform} onClick={()=>setPlatform(null)} />
+    {(platforms.length >= 2 || platform) && <div style={{display:"flex",gap:"6px",flexWrap:"wrap",marginBottom:"6px"}}>
+      <FacetChip label="All Sources" active={!platform} onClick={()=>filter({platform:null})} />
       {platforms.map(pl=><FacetChip key={pl} label={pl} count={facets.pC[pl]}
-        active={platform===pl} onClick={()=>setPlatform(platform===pl?null:pl)} />)}
+        active={platform===pl} onClick={()=>filter({platform:platform===pl?null:pl})} />)}
     </div>}
     <div style={{marginTop:"6px"}}>
-      <H.TabbedView tabs={[ {id:"list",label:"📋 List",count:filtered.length,render:listView},
-                            {id:"month",label:"🗓 By Month",count:filtered.length,render:monthView} ]} />
+      <div style={{display:"flex",gap:"6px",marginBottom:"12px"}}>
+        <H.TabButton label="📋 List" active={view==="list"} count={filtered.length} onClick={()=>update({view:"list"})} />
+        <H.TabButton label="🗓 By Month" active={view==="month"} count={filtered.length} onClick={()=>update({view:"month"})} />
+      </div>
+      {!filtered.length ? H.emptyState("No matching literature notes") : view === "list" ? pageTable(filtered,"list") :
+        [...months.keys()].sort().reverse().map(m => <section key={m}>
+          <strong>{m} · {months.get(m).length}</strong>{pageTable(months.get(m),m)}
+        </section>)}
     </div>
   </div>;
 }
-return LiteratureDashboard;
+return function LiteratureDashboard() {
+  const root = dc.useRef(null), [owner, setOwner] = dc.useState(null);
+  dc.useEffect(() => {
+    const leaf = dc.app.workspace.getLeavesOfType("markdown").find(l => l.containerEl.contains(root.current));
+    setOwner(leaf || root.current);
+  }, []);
+  return <div ref={root}>{owner && <LiteratureReader leaf={owner} />}</div>;
+};
 ```

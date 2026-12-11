@@ -4,6 +4,8 @@
 
 **当前范围为 12 个保留插件，尚未获得整包发布放行。** 旧版的 42 个插件及其随库资产/声明已退出当前工作树；12 个项目许可证和逐插件组件声明完整保留，保留插件的程序字节未因精简而变化。此次没有升级插件，也没有改写旧提交或旧发布。
 
+包内的 Datacore 0.1.29 含有[按库隔离缓存的修补](https://github.com/JuyeXiao/obsidian-llm-wiki-vault-template/commit/1694973a755760c75d3e6392f035b1bcd91b4a75)。10 月的上游比对早于这次修补。JSON 中 Datacore 的 `asset_verification` 保留历史比对，`artifact_hashes.main.js` 标识当前随包程序。复核时对 `HEAD:.obsidian/plugins/datacore/main.js` 的 Git blob 原始字节计算 SHA-256，可避免工作区换行转换影响结果。
+
 ## 保留的声明
 
 - 6 个 MIT 项目保留版权、许可及免责声明；1 个 MIT-0 项目保留原文以供溯源。

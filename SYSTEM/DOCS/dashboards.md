@@ -10,6 +10,14 @@ The `HUB/` pages are **live [Datacore](https://github.com/blacksmithgu/datacore)
 - **`HUB/PARA-Wiki Atlas.md`** — the bridge view: per cluster, wiki pages alongside the PARA pages that map to them.
 - **`HUB/Mail Box.md`** — page-level task tracking across the vault.
 
+## Read a topic across several notes
+
+On the [Homepage](../../HUB/Homepage.md), choose **Literature** and select **Productivity**. The search box matches titles, summaries and keywords. When at least two sources are represented, **Web Clips**, **Book Highlights**, **Podcasts**, **Videos** or **Other** can narrow the topic further. Source labels come from the raw folder in the note’s `reference`. Notes without a recognized reference stay in **All Sources**. A vault with just the bundled example hides the source controls.
+
+Click **Title**, **Created** or **Modified** to sort. **List** shows ten per page. **By Month** groups notes by creation month and lets you page through each month. Open **Note-Taking Basics (example)** and follow the full raw link under **Source**. Use Obsidian’s Back button twice in the same pane to return to the same search, topic, source, sort, view and page. A different pane starts with its own list. Changing filters starts on the first page. Closing the pane or restarting ends its reading session.
+
+Area, project and contact dashboards include tasks tagged with their own tag or a child tag. Standard note templates share the backlink table in `SYSTEM/SCRIPTS/datacore_helpers.md`. It uses the vault’s current index and keeps the original empty messages and ten-row pages.
+
 ## Per-note dashboards
 
 Area and Project notes embed their own dashboards (via the shared helpers): an Area page shows its sub-areas, notes, linked projects, meetings, related wiki, and tasks; a Project page shows its sub-notes and open tasks. These are driven by the note's `type` and tags — which is why **using the templates matters**.

@@ -88,3 +88,36 @@
 }
 .is-mobile .homepage.markdown-preview-view .markdown-preview-sizer,
 .is-mobile .homepage .cm-sizer { max-width: 100%; }
+
+/* Use the width of the reading pane, including split panes on desktop. */
+.homepage .home-activity-grid,
+.homepage .callout[data-callout="multi-column"] > .callout-content {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.homepage .home-activity-grid > *,
+.homepage .callout[data-callout="multi-column"] > .callout-content > .callout {
+  min-width: 0;
+}
+.homepage .home-task-help, .homepage .home-task-meta {
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+.homepage .home-task-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.65rem;
+  padding-block: 0.45rem;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+.homepage .home-task-title, .homepage .home-task-meta a { overflow-wrap: anywhere; }
+.homepage .home-task-meta {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-block: 0.25rem;
+}

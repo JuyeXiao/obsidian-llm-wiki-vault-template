@@ -59,7 +59,7 @@ Full walkthrough: [SYSTEM/DOCS/llm-wiki.md](SYSTEM/DOCS/llm-wiki.md).
 1. Clone [the repository](https://github.com/JuyeXiao/obsidian-llm-wiki-vault-template) or use **Code → Download ZIP** and extract it; open that folder as a vault in Obsidian. Installation does not require a **Use this template** button.
 2. **Trust the vault** when asked — the dashboards run Datacore JSX.
 3. **Review and enable the bundled community plugins** needed for your workflows (see [Plugins](#plugins)); plugin programs and configuration are included. Install a missing dependency only if your copy lacks it.
-4. Open **`HUB/Homepage.md`** — that's your starting point.
+4. Open the [Homepage](HUB/Homepage.md) and choose **Literature**. Select **Productivity**, open **Note-Taking Basics (example)**, then follow its **Source** link. Use Back twice in that pane to resume the list. See [dashboard controls](SYSTEM/DOCS/dashboards.md) and [task buttons](SYSTEM/DOCS/interface.md).
 5. Optional: open the vault in Codex or Claude Code. See [Choose a workflow](SYSTEM/DOCS/by-need.md) for article → literature → permanent and raw → Wiki examples. Capture a source, run `/tag` for its routing metadata, then request `/wiki-ingest`; `/clip-digest` creates a separate literature note. Query/lint are read-only by default. Content writes never authorize Git delivery.
 
 More detail: [Getting started](SYSTEM/DOCS/getting-started.md) · [By need and original example](SYSTEM/DOCS/by-need.md) · [Source governance](SYSTEM/DOCS/source-governance.md) · [Upgrade an older vault](SYSTEM/DOCS/migration.md).
